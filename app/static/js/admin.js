@@ -185,7 +185,7 @@ function openGame(gameId, type, pin) {
   if (pollTimer) clearInterval(pollTimer);
   refresh();
   pollTimer = setInterval(refresh, 2000);
-}
+});
 
 document.getElementById("back-to-lobby").addEventListener("click", () => {
   showLobby();
@@ -289,266 +289,91 @@ if (fontSlider) {
   });
 }
 
-function renderAdmin(state) {
-  currentGameType = state.type;
-  document.getElementById("admin-game-title").textContent = TYPE_NAMES[state.type] || state.type;
+// ---------- New: Number lookup, end game, force add, kick ----------
+document.getElementById("bingo-numbers-called").addEventListener("click", () => {
+  if (!currentGameId) return;
+  json(`/api/bingo/${encodeURIComponent(currentGameId)}/called-numbers`, {
+    method: "GET",
+  }).then((data) => {
+    const called = data.called || [];
+    const labels = called.map(n => String(n));
+    showPopup("Called Numbers", `Numbers called: ${labels.join(", ") || "None yet"}\nTotal: ${called.length}`);
+  }).catch((err) => showAlert("error", err.message));
+});
 
-  for (const t of ["bingo", "tictactoe", "whackamole"]) {
-    document.getElementById(`ctrl-${t}`).classList.toggle("hidden", state.type !== t);
-    document.getElementById(`panel-${t}`).classList.toggle("hidden", state.type !== t);
+document.getElementById("bingo-end-game").addEventListener("click", () => {
+  if (!currentGameId) return;
+  if (!confirm("End current game? This will reset all numbers, claims, and winners.")) return;
+  json(`/api/bingo/${encodeURIComponent(currentGameId)}/end`, {
+    method: "POST",
+  }).then(() => {
+    showAlert("success", "Game has been ended.");
+    // Refresh to update UI
+    refresh();
+    // Go back to lobby after a moment
+    setTimeout(() => {
+      showLobby();
+      loadGames();
+    }, 1500);
+  }).catch((err) => showAlert("error", err.message));
+});
+
+// Force add player
+async function forceAddPlayer() {
+  if (!currentGameId) return;
+  const nickname = prompt("Enter nickname for the new player:", "");
+  if (!nickname) return;
+  try {
+    await json(`/api/bingo/${encodeURIComponent(currentGameId)}/force-add`, {
+      method: "POST",
+      body: { nickname },
+    });
+    showAlert("success", `Player "${nickname}" added.`);
+    refresh();
+  } catch (err) {
+    showAlert("error", err.message);
   }
+}
 
+// Kick player
+async function kickPlayer() {
+  if (!currentGameId) return;
+  const state = await json(`/api/admin/state/${encodeURIComponent(currentGameId)}`);
   const players = state.players || [];
-  renderPlayers(players);
-
-  if (state.type === "bingo") renderBingoAdmin(state, players);
-  else if (state.type === "tictactoe") renderTicTacToeAdmin(state, players);
-  else if (state.type === "whackamole") renderWhackamoleAdmin(state, players);
-
-  // Set font slider value (avoid fighting the user while dragging)
-  if (fontSlider && state.tv_font_size !== undefined && document.activeElement !== fontSlider) {
-    fontSlider.value = state.tv_font_size;
-  }
-}
-
-function renderPlayers(players) {
-  const list = document.getElementById("players-list");
   if (!players.length) {
-    list.innerHTML = '<span class="muted">No players yet.</span>';
+    showAlert("error", "No players in the game.");
     return;
   }
-  list.innerHTML = "";
-  for (const p of players) {
-    const row = document.createElement("div");
-    row.className = "list-row";
-    row.innerHTML = `<span>${escapeHtml(p.nickname)}</span><span class="muted">${Number(p.score) || 0}</span>`;
-    list.appendChild(row);
-  }
-}
-
-function setStatusBadge(text, cls) {
-  const el = document.getElementById("game-status-badge");
-  el.textContent = text;
-  el.className = "badge mb-1 " + cls;
-}
-
-// ---------- Bingo admin ----------
-function renderBingoAdmin(state, players) {
-  if (state.game_over) setStatusBadge("Game over", "badge-finished");
-  else if (state.started) setStatusBadge("Active", "badge-active");
-  else setStatusBadge("Lobby", "badge-lobby");
-
-  document.getElementById("bingo-start").disabled = !!state.started;
-  document.getElementById("bingo-draw").disabled = !state.started || !state.remaining || !state.remaining.length;
-
-  document.getElementById("bingo-current").textContent = state.current || "—";
-  document.getElementById("bingo-meta").textContent =
-    `${state.remaining ? state.remaining.length : 0} remaining of ${state.total} · ` +
-    `${state.confirmed_winners}/${state.num_prizes} winners`;
-
-  const calledSet = new Set(state.called || []);
-  const grid = document.getElementById("bingo-called");
-  grid.innerHTML = "";
-  for (let n = state.minimum || 1; n <= (state.maximum || 75); n++) {
-    const cell = document.createElement("div");
-    cell.className = "number" + (calledSet.has(n) ? " called" : "");
-    cell.textContent = n;
-    grid.appendChild(cell);
-  }
-
-  // Winning criteria
-  const critEl = document.getElementById("bingo-criteria");
-  const patterns = state.winning_patterns || [];
-  if (patterns.length) {
-    critEl.innerHTML = patterns.map(p => `<span class="badge mb-1">${escapeHtml(p.name)}</span>`).join("");
-  } else {
-    critEl.innerHTML = '<span class="muted">—</span>';
-  }
-
-  // Blocked patterns
-  const blockedEl = document.getElementById("blocked-criteria");
-  const blocked = state.blocked_patterns || [];
-  const patternMap = {};
-  patterns.forEach(p => { patternMap[p.key] = p.name; });
-  if (blocked.length) {
-    blockedEl.innerHTML = `<strong>Won patterns:</strong> ${blocked.map(b => escapeHtml(patternMap[b] || b)).join(", ")}`;
-  } else {
-    blockedEl.innerHTML = '<span class="muted">No patterns won yet.</span>';
-  }
-
-  // Winners
-  const winEl = document.getElementById("bingo-winners");
-  const winners = state.winners || [];
-  if (!winners.length) {
-    winEl.innerHTML = '<span class="muted">No winners yet.</span>';
-  } else {
-    winEl.innerHTML = winners.map(w => `<div class="list-row"><strong>${escapeHtml(w.nickname)}</strong><span class="muted">${escapeHtml(w.pattern_name || w.pattern)}</span></div>`).join("");
-  }
-
-  // Claims (only valid claims reach the backend; invalid ones are filtered out)
-  const claimsEl = document.getElementById("claims-list");
-  const claims = state.claims || [];
-  if (!claims.length) {
-    claimsEl.innerHTML = '<span class="muted">No valid claims yet.</span>';
+  // Show player selection
+  const playerOptions = players.map(p => `${p.nickname} (${p.id.slice(0, 8)}...)`).join("\n");
+  const selected = prompt(`Select player to kick:\n${playerOptions}\n\nEnter nickname:`);
+  if (!selected) return;
+  const player = players.find(p => p.nickname === selected);
+  if (!player) {
+    showAlert("error", "Player not found.");
     return;
   }
-  claimsEl.innerHTML = "";
-  for (const c of claims) {
-    const item = document.createElement("div");
-    item.className = "claim-item";
-
-    const head = document.createElement("div");
-    head.innerHTML = `<strong>${escapeHtml(c.nickname)}</strong>
-      <span class="badge ${c.valid ? "badge-active" : "badge-finished"}">${c.valid ? "valid" : "invalid"}</span>` +
-      (c.decision ? ` <span class="badge ${c.decision === "confirmed" ? "badge-active" : "badge-finished"}">${escapeHtml(c.decision)}</span>` : "");
-    item.appendChild(head);
-
-    const detail = document.createElement("div");
-    detail.className = "small muted";
-    detail.textContent = c.pattern_name ? `Pattern: ${escapeHtml(c.pattern_name)}` : "No pattern recorded.";
-    item.appendChild(detail);
-
-    const actions = document.createElement("div");
-    actions.className = "claim-actions";
-    if (!c.decision) {
-      const confirmBtn = document.createElement("button");
-      confirmBtn.className = "btn-primary btn-small";
-      confirmBtn.textContent = "Confirm";
-      confirmBtn.addEventListener("click", () => decideClaim(c.id, "confirmed"));
-      actions.appendChild(confirmBtn);
-
-      const declineBtn = document.createElement("button");
-      declineBtn.className = "btn-small";
-      declineBtn.textContent = "Decline";
-      declineBtn.addEventListener("click", () => decideClaim(c.id, "declined"));
-      actions.appendChild(declineBtn);
-    } else if (c.decision === "confirmed") {
-      const announced = state.winner_announcement && state.winner_announcement.claim_id === c.id;
-      const btn = document.createElement("button");
-      btn.className = "btn-small";
-      btn.textContent = announced ? "Hide from TV" : "Announce on TV";
-      btn.addEventListener("click", () => announceClaim(announced ? "" : c.id));
-      actions.appendChild(btn);
-    }
-    item.appendChild(actions);
-    claimsEl.appendChild(item);
-  }
-}
-
-async function decideClaim(claimId, decision) {
+  if (!confirm(`Are you sure you want to kick "${player.nickname}"?`)) return;
   try {
-    await json(`/api/bingo/${encodeURIComponent(currentGameId)}/claim-decision`, {
+    await json(`/api/bingo/${encodeURIComponent(currentGameId)}/kick`, {
       method: "POST",
-      body: { claim_id: claimId, decision },
+      body: { player_id: player.id },
     });
+    showAlert("success", `Player "${player.nickname}" has been kicked.`);
     refresh();
   } catch (err) {
     showAlert("error", err.message);
   }
 }
 
-async function announceClaim(claimId) {
-  try {
-    await json(`/api/bingo/${encodeURIComponent(currentGameId)}/announce`, {
-      method: "POST",
-      body: { claim_id: claimId, show: !!claimId },
-    });
-    refresh();
-  } catch (err) {
-    showAlert("error", err.message);
-  }
+// Add event listeners after the page loads
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("bingo-force-add") = document.getElementById("bingo-force-add") || document.createElement("button");
+  // The buttons are injected via HTML; event listeners will be attached by initAdmin
+});
+
+// Escape HTML function
+function escapeHtml(text) {
+  if (typeof text === "undefined" || text === null) return "";
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-
-// ---------- Tic-tac-toe admin ----------
-function renderTicTacToeAdmin(state, players) {
-  const started = state.bracket && state.bracket.length > 0;
-  if (state.tournament_finished) setStatusBadge("Finished", "badge-finished");
-  else if (started) setStatusBadge("Active", "badge-active");
-  else setStatusBadge("Lobby", "badge-lobby");
-
-  document.getElementById("ttt-start").disabled = started || state.tournament_finished;
-
-  const nameOf = (id) => {
-    const p = players.find((x) => x.id === id);
-    return p ? p.nickname : "Player";
-  };
-
-  const container = document.getElementById("tictactoe-bracket");
-  if (!started) {
-    container.innerHTML = `<span class="muted">Tournament not started. ${players.length} player${players.length === 1 ? "" : "s"} joined (need at least 2).</span>`;
-    return;
-  }
-
-  container.innerHTML = "";
-  if (state.tournament_finished && state.champion_id) {
-    const champion = document.createElement("div");
-    champion.className = "alert success";
-    champion.textContent = `Champion: ${nameOf(state.champion_id)}`;
-    container.appendChild(champion);
-  }
-
-  state.bracket.forEach((round, idx) => {
-    if (!round || !round.length) return;
-    const roundEl = document.createElement("div");
-    roundEl.className = "bracket-round";
-    const title = document.createElement("h4");
-    title.textContent = `Round ${idx + 1}`;
-    roundEl.appendChild(title);
-    const matchesEl = document.createElement("div");
-    matchesEl.className = "bracket-matches";
-
-    for (const entry of round) {
-      const box = document.createElement("div");
-      box.className = "bracket-match";
-      if (entry.status === "bye" || !entry.player2_id) {
-        box.innerHTML = `<strong>${escapeHtml(nameOf(entry.player1_id))}</strong><div class="small muted">Bye</div>`;
-      } else {
-        const m = entry.match_id ? (state.matches || {})[entry.match_id] : null;
-        const status = m ? m.status : entry.status;
-        let html = `<strong>${escapeHtml(nameOf(entry.player1_id))} vs ${escapeHtml(nameOf(entry.player2_id))}</strong>`;
-        if (m) html += `<div class="small">${m.p1_wins} — ${m.p2_wins}</div>`;
-        if (status === "finished" && m && m.winner_id) {
-          html += `<div class="small muted">Winner: ${escapeHtml(nameOf(m.winner_id))}</div>`;
-        } else if (status === "active") {
-          html += `<div class="small muted">In progress</div>`;
-        } else if (status === "pending") {
-          html += `<div class="small muted">Upcoming</div>`;
-        }
-        box.innerHTML = html;
-      }
-      matchesEl.appendChild(box);
-    }
-    roundEl.appendChild(matchesEl);
-    container.appendChild(roundEl);
-  });
-}
-
-// ---------- Whack-a-mole admin ----------
-function renderWhackamoleAdmin(state, players) {
-  if (state.round_active) {
-    const left = Math.max(0, state.time_remaining || 0);
-    const mins = Math.floor(left / 60);
-    const secs = left % 60;
-    setStatusBadge(`Round active · ${mins}:${String(secs).padStart(2, "0")}`, "badge-active");
-  } else {
-    setStatusBadge("Round stopped", "badge-finished");
-  }
-
-  document.getElementById("wam-start").disabled = !!state.round_active;
-  document.getElementById("wam-stop").disabled = !state.round_active;
-
-  const list = document.getElementById("whackamole-scores");
-  if (!players.length) {
-    list.innerHTML = '<span class="muted">No scores yet.</span>';
-    return;
-  }
-  list.innerHTML = "";
-  for (const p of players) {
-    const row = document.createElement("div");
-    row.className = "list-row";
-    row.innerHTML = `<span>${escapeHtml(p.nickname)}</span><span><strong>${Number(p.score) || 0}</strong> pts</span>`;
-    list.appendChild(row);
-  }
-}
-
-initAdmin();

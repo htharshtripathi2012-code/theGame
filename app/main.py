@@ -506,6 +506,69 @@ async def bingo_hide_rules(game_id: str, admin=Depends(require_admin_dep)):
 
 
 # ---------------------------------------------------------------------------
+# Number lookup: check which numbers have been called
+# ---------------------------------------------------------------------------
+@app.get("/api/bingo/{game_id}/called-numbers")
+async def bingo_called_numbers(game_id: str, admin=Depends(require_admin_dep)):
+    game = game_manager.get_by_pin(game_id)
+    if not game:
+        raise HTTPException(status_code=404, detail="Game not found")
+    called = game.called if hasattr(game, "called") else []
+    return {"called": called, "count": len(called)}
+
+
+# ---------------------------------------------------------------------------
+# End current game
+# ---------------------------------------------------------------------------
+@app.post("/api/bingo/{game_id}/end")
+async def bingo_end_game(game_id: str, admin=Depends(require_admin_dep)):
+    game = game_manager.get_by_pin(game_id)
+    if not game:
+        raise HTTPException(status_code=404, detail="Game not found")
+    result = await game.handle_admin_action("end_game", {})
+    async with AsyncSessionLocal() as session:
+        await game_manager.save_game_state(game, session)
+    return {"status": "game_ended", "message": result.get("message", "Game ended")}
+
+
+# ---------------------------------------------------------------------------
+# Force add a player to the game
+# ---------------------------------------------------------------------------
+@app.post("/api/bingo/{game_id}/force-add")
+async def bingo_force_add_player(game_id: str, body: dict, admin=Depends(require_admin_dep)):
+    game = game_manager.get_by_pin(game_id)
+    if not game:
+        raise HTTPException(status_code=404, detail="Game not found")
+    nickname = body.get("nickname", "Player")
+    player_id = str(uuid.uuid4())
+    game.add_player(player_id, nickname)
+    async with AsyncSessionLocal() as session:
+        await game_manager.save_game_state(game, session)
+    return {"player_id": player_id, "nickname": nickname, "status": "added"}
+
+
+# ---------------------------------------------------------------------------
+# Kick a player from the game
+# ---------------------------------------------------------------------------
+@app.post("/api/bingo/{game_id}/kick")
+async def bingo_kick_player(game_id: str, body: dict, admin=Depends(require_admin_dep)):
+    game = game_manager.get_by_pin(game_id)
+    if not game:
+        raise HTTPException(status_code=404, detail="Game not found")
+    player_id = body.get("player_id")
+    if not player_id:
+        raise HTTPException(status_code=400, detail="player_id is required")
+    player = game.players.get(player_id)
+    if not player:
+        raise HTTPException(status_code=400, detail="Player not found")
+    # Mark player as inactive instead of removing
+    game.players[player_id]["active"] = False
+    async with AsyncSessionLocal() as session:
+        await game_manager.save_game_state(game, session)
+    return {"player_id": player_id, "nickname": player.get("nickname", "Unknown"), "status": "kicked"}
+
+
+# ---------------------------------------------------------------------------
 # SSE streams
 # ---------------------------------------------------------------------------
 @app.get("/api/stream/{game_id}")

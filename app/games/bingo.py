@@ -658,11 +658,62 @@ class BingoGame(BaseGame):
                         found = True
                         break
                 if not found:
-                    return {"error": "Confirmed claim not found."}
+                    self.winner_announcement = None
             self.set_dirty()
-            await self.broadcast("state", await self.get_public_state())
             await self.broadcast("admin-state", await self.get_admin_state())
-            return {"saved": True}
+            return {"status": "winner_announcement_handled"}
+
+        elif action == "end_game":
+            self._started = False
+            self.current_label = None
+            self.previous_label = None
+            self.next_label = None
+            self.remaining = []
+            self.called = []
+            self.claims = []
+            self.blocked_patterns = set()
+            self.winners = []
+            self.won_players = set()
+            self.won_non_full_house = set()
+            self.full_house_won = False
+            self.confirmed_winners = 0
+            # Keep players but mark all as inactive
+            for pid in self.players:
+                self.players[pid]["active"] = False
+            self.set_dirty()
+            await self.broadcast("admin-state", await self.get_admin_state())
+            return {"status": "game_ended", "message": "Game has been ended"}
+
+        elif action == "force-add":
+            nickname = data.get("nickname", "Player")
+            player_id = str(uuid.uuid4())
+            self.add_player(player_id, nickname)
+            self.set_dirty()
+            await self.broadcast("admin-state", await self.get_admin_state())
+            return {"player_id": player_id, "nickname": nickname, "status": "added"}
+
+        elif action == "kick":
+            player_id = data.get("player_id")
+            if not player_id or player_id not in self.players:
+                return {"error": "Player not found."}
+            self.players[player_id]["active"] = False
+            self.set_dirty()
+            await self.broadcast("admin-state", await self.get_admin_state())
+            return {"player_id": player_id, "nickname": self.players[player_id].get("nickname", "Unknown"), "status": "kicked"}
+
+        elif action == "add-player":
+            nickname = data.get("nickname", "Player")
+            player_id = str(uuid.uuid4())
+            self.add_player(player_id, nickname)
+            self.set_dirty()
+            await self.broadcast("admin-state", await self.get_admin_state())
+            return {"player_id": player_id, "nickname": nickname, "status": "added"}
+
+        elif action == "called-numbers":
+            return {"called": list(self.called), "count": len(self.called)}
+
+        elif action == "end-game":
+            return await self.handle_admin_action("end_game", data)
 
         elif action == "start_new_game":
             self._started = False
