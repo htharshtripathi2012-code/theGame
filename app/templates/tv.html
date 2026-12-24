@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TV — Game Host</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="tv-wrap">
+    <div class="tv-top">
+      <div>
+        <strong>Game Host TV</strong>
+        <span id="tv-info" class="small muted">No game selected</span>
+      </div>
+      <form id="tv-watch-form" class="tv-form">
+        <input type="text" id="tv-game-id" autocomplete="off" placeholder="Game Pin">
+        <button type="submit" class="btn btn-small">Watch</button>
+      </form>
+    </div>
+
+    <div id="tv-empty" class="tv-empty muted">Enter a Game Pin to watch a game.</div>
+
+    <div id="tv-display" class="hidden">
+      <div id="tv-current">&mdash;</div>
+      <div id="tv-status" class="tv-status"></div>
+      <div id="tv-called" class="tv-called"></div>
+      <div id="tv-winner" class="tv-winner">
+        <h2>Winner</h2>
+        <div id="winner-name"></div>
+        <div id="winner-pattern" class="small muted"></div>
+      </div>
+      <div id="tv-rules" class="tv-rules">
+        <h3>Rules</h3>
+        <p id="rules-text"></p>
+      </div>
+      <div id="tv-winners-list" class="tv-winners">
+        <h3>Winners</h3>
+        <div id="winners-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/tv.js"></script>
+</body>
+</html>

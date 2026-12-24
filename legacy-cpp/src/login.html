@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Bingo Caller access</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; background: #fff; color: #171717; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 1rem; }
+    main { width: min(28rem, 100%); padding: 2rem; border: 1px solid #ddd; border-radius: 12px; }
+    h1 { margin-top: 0; }
+    form, label { display: grid; gap: .75rem; }
+    input, button { min-height: 48px; padding: .7rem .9rem; border: 1px solid #888; border-radius: 7px; font: inherit; }
+    button { border-color: #111; background: #111; color: #fff; font-weight: 700; cursor: pointer; }
+    :focus-visible { outline: 3px solid #2862d8; outline-offset: 2px; }
+    #error { min-height: 1.5em; color: #a22; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Caller access</h1>
+    <p>Enter the admin PIN to open the TV or admin page.</p>
+    <form id="loginForm">
+      <label for="pin">Admin PIN</label>
+      <input id="pin" type="password" minlength="8" maxlength="64" autocomplete="current-password" required>
+      <button type="submit">Continue</button>
+    </form>
+    <p id="error" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    const form = document.querySelector("#loginForm");
+    const pin = document.querySelector("#pin");
+    const error = document.querySelector("#error");
+    const requestedPage = new URLSearchParams(location.search).get("next");
+    const next = requestedPage === "/" ? "/" : "/admin";
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      error.textContent = "";
+      try {
+        const response = await fetch("/admin-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin: pin.value, next })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Access denied.");
+        location.replace(result.redirect);
+      } catch (failure) {
+        error.textContent = failure.message || "Could not verify the PIN.";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+	"BUILD_DIR" : "/home/hydrogen/Work/bingo/build/bingo_autogen",
+	"CMAKE_BINARY_DIR" : "/home/hydrogen/Work/bingo/build",
+	"CMAKE_CURRENT_BINARY_DIR" : "/home/hydrogen/Work/bingo/build",
+	"CMAKE_CURRENT_SOURCE_DIR" : "/home/hydrogen/Work/bingo",
+	"CMAKE_SOURCE_DIR" : "/home/hydrogen/Work/bingo",
+	"CROSS_CONFIG" : false,
+	"GENERATOR" : "Unix Makefiles",
+	"INCLUDE_DIR" : "/home/hydrogen/Work/bingo/build/bingo_autogen/include",
+	"INPUTS" : 
+	[
+		"/home/hydrogen/Work/bingo/src/Main.qml",
+		"/home/hydrogen/Work/bingo/src/play.html",
+		"/home/hydrogen/Work/bingo/share/bingo.svg",
+		"/home/hydrogen/Work/bingo/src/admin.html",
+		"/home/hydrogen/Work/bingo/src/client.html",
+		"/home/hydrogen/Work/bingo/src/login.html",
+		"/home/hydrogen/Work/bingo/src/i18n/da.json",
+		"/home/hydrogen/Work/bingo/src/i18n/en.json"
+	],
+	"LOCK_FILE" : "/home/hydrogen/Work/bingo/build/CMakeFiles/bingo_autogen.dir/AutoRcc_resources_UVLADIE3JM_Lock.lock",
+	"MULTI_CONFIG" : false,
+	"OPTIONS" : [ "-name", "resources" ],
+	"OUTPUT_CHECKSUM" : "UVLADIE3JM",
+	"OUTPUT_NAME" : "qrc_resources.cpp",
+	"RCC_EXECUTABLE" : "/usr/lib/qt6/rcc",
+	"RCC_LIST_OPTIONS" : [ "--list" ],
+	"SETTINGS_FILE" : "/home/hydrogen/Work/bingo/build/CMakeFiles/bingo_autogen.dir/AutoRcc_resources_UVLADIE3JM_Used.txt",
+	"SOURCE" : "/home/hydrogen/Work/bingo/src/resources.qrc",
+	"USE_BETTER_GRAPH" : true,
+	"VERBOSITY" : 0
+}

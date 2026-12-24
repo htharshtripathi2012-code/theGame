@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Bingo Caller
+Name[da]=Bingo-opråber
+Comment=Call bingo numbers with TV display, player cards, and LAN admin page
+Comment[da]=Opråb bingonumre med tv-visning, spillerkort og administrationsside på netværket
+Exec=bingo
+Icon=bingo
+Terminal=false
+Categories=Utility;
+StartupWMClass=bingo

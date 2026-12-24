@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bingo Game End — Game Host</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="game-end-wrap">
+    <div class="game-end-header">
+      <h2>Game Over</h2>
+    </div>
+
+    <div class="game-end-stats">
+      <div class="stat-item">
+        <div class="stat-value" id="final-winners">0</div>
+        <div class="stat-label">Winners</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="prizes-remaining">0</div>
+        <div class="stat-label">Prizes Claimed</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="game-duration">—</div>
+        <div class="stat-label">Duration</div>
+      </div>
+    </div>
+
+    <div class="game-end-winners-list">
+      <h3>Final Winners</h3>
+      <div id="winners-list" class="winners-list">
+        <span class="muted">No winners yet</span>
+      </div>
+    </div>
+
+    <div class="game-end-actions">
+      <button id="new-game-btn" class="btn-primary btn-block">New Game</button>
+      <button id="admin-btn" class="btn btn-secondary btn-block">Go to Admin</button>
+    </div>
+  </div>
+
+  <script>
+    // Initialize from current game state
+    function initGameEnd() {
+      // Fetch current state
+      fetch('/api/admin/public/').then(r => r.json()).then(state => {
+        updateGameEnd(state);
+      }).catch(err => {
+        console.error('Failed to fetch game state:', err);
+      });
+
+      // Handle new game button
+      document.getElementById('new-game-btn').addEventListener('click', () => {
+        window.location.href = '/';
+      });
+
+      // Handle admin button
+      document.getElementById('admin-btn').addEventListener('click', () => {
+        window.location.href = '/admin';
+      });
+    }
+
+    function updateGameEnd(state) {
+      const confirmedWinners = state.confirmed_winners || 0;
+      const numPrizes = state.num_prizes || 1;
+      const winners = state.winners || [];
+
+      document.getElementById('final-winners').textContent = confirmedWinners;
+      document.getElementById('prizes-remaining').textContent = numPrizes;
+
+      // Display winners list
+      const winnersList = document.getElementById('winners-list');
+      if (winnersList) {
+        if (confirmedWinners === 0) {
+          winnersList.innerHTML = '<span class="muted">No winners yet</span>';
+        } else {
+          winnersList.innerHTML = winners.map(w => `<div>• ${w.nickname} (${w.pattern_name || 'Pattern'})</div>`).join('');
+        }
+      }
+    }
+
+    // Initialize on load
+    initGameEnd();
+  </script>
+</body>
+</html>

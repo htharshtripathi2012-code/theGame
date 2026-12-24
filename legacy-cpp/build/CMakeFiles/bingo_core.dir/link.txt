@@ -1,0 +1,2 @@
+/usr/bin/ar qc libbingo_core.a CMakeFiles/bingo_core.dir/bingo_core_autogen/mocs_compilation.cpp.o CMakeFiles/bingo_core.dir/src/backend.cpp.o CMakeFiles/bingo_core.dir/src/game_store.cpp.o CMakeFiles/bingo_core.dir/src/theme.cpp.o CMakeFiles/bingo_core.dir/src/translator.cpp.o
+/usr/bin/ranlib libbingo_core.a

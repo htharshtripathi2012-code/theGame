@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Bingo Caller</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; background: #fff; color: #111; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #fff; overflow: hidden; }
+    main { width: 100%; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; text-align: center; padding: 2vh 4vw; }
+    section { width: 100%; }
+    h1 { margin: 0 0 1.5vh; color: #444; font-size: clamp(1.75rem, 3.5vw, 4.5rem); font-weight: 600; }
+    #current { font-size: min(76vw, 86vh, 1800px); line-height: .88; font-weight: 800; letter-spacing: -.05em; color: #111; overflow-wrap: anywhere; }
+    #status { margin-top: 2vh; color: #666; font-size: clamp(1.2rem, 2vw, 2.75rem); }
+    #winner[hidden] { display: none; }
+    #winner { margin: 3vh auto 0; width: min(900px, 100%); padding: 2rem; border: 4px solid #16803c; border-radius: 20px; background: #d7f4df; color: #124d28; }
+    #winner h2 { margin: 0 0 .5rem; font-size: clamp(2rem, 6vw, 5rem); }
+    #winner p { margin: 0; font-size: clamp(1.3rem, 3vw, 2.5rem); }
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <div>
+        <h1>Current number</h1>
+        <div id="current" role="status" aria-live="polite">—</div>
+        <div id="status">Waiting for the first call</div>
+        <section id="winner" hidden aria-live="polite">
+          <h2>BINGO!</h2>
+          <p id="winnerName"></p>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script>
+    const current = document.querySelector("#current");
+    const status = document.querySelector("#status");
+    const winner = document.querySelector("#winner");
+    const winnerName = document.querySelector("#winnerName");
+    const events = new EventSource("/events");
+
+    events.addEventListener("state", event => {
+      const state = JSON.parse(event.data);
+      current.textContent = state.current || "—";
+      status.textContent = state.current ? "Live" : "Waiting for the first call";
+      const announcement = state.winnerAnnouncement;
+      winner.hidden = !announcement;
+      winnerName.textContent = announcement
+        ? `${announcement.nickname} has a verified winning pattern!`
+        : "";
+    });
+
+    events.onerror = () => { status.textContent = "Reconnecting…"; };
+  </script>
+</body>
+</html>

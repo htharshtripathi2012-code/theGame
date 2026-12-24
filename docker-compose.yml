@@ -1,0 +1,54 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: gamehost-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - gamehost_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  gamehost:
+    build: .
+    container_name: gamehost
+    environment:
+      - HOST=0.0.0.0
+      - PORT=${PORT:-33169}
+      - DEBUG=${DEBUG:-false}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - ADMIN_PIN=${ADMIN_PIN}
+      - SECRET_KEY=${SECRET_KEY}
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:-10080}
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-true}
+      - RATE_LIMIT_LOGIN=${RATE_LIMIT_LOGIN:-10/minute}
+      - RATE_LIMIT_API=${RATE_LIMIT_API:-100/minute}
+      - BINGO_WINNER_LIMIT=${BINGO_WINNER_LIMIT:-5}
+      - WHACKAMOLE_ROUND_MINUTES=${WHACKAMOLE_ROUND_MINUTES:-60}
+      - TICTACTOE_WINS_NEEDED=${TICTACTOE_WINS_NEEDED:-3}
+      - TICTACTOE_MOVE_TIMEOUT_SECONDS=${TICTACTOE_MOVE_TIMEOUT_SECONDS:-60}
+      - TV_FONT_MIN=${TV_FONT_MIN:-64}
+      - TV_FONT_MAX=${TV_FONT_MAX:-512}
+      - TV_FONT_DEFAULT=${TV_FONT_DEFAULT:-256}
+      - TV_FONT_STEP=${TV_FONT_STEP:-32}
+    ports:
+      - "33169:33169"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  gamehost_postgres_data:

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin — Game Host</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="header">
+    <div class="header-inner">
+      <a class="brand" href="/admin">Game Host Admin</a>
+      <nav class="nav">
+        <a href="/">Play</a>
+        <a href="/tv">TV</a>
+        <a href="/rules">Rules</a>
+        <button id="logout-btn" type="button">Logout</button>
+      </nav>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="alert-container"></div>
+
+    <section id="login-view" class="card narrow hidden">
+      <h2>Admin Login</h2>
+      <form id="login-form">
+        <label for="pin-input">Admin PIN</label>
+        <input type="password" id="pin-input" required autocomplete="current-password">
+        <button type="submit" class="btn-primary btn-block mt-1">Login</button>
+      </form>
+    </section>
+
+    <section id="app-view" class="hidden">
+      <div id="lobby-view">
+        <div class="card">
+          <h2>Create a Game</h2>
+          <form id="create-game-form" class="inline-form">
+            <select id="new-game-type" required>
+              <option value="bingo">Bingo</option>
+              <option value="tictactoe">Tic-Tac-Toe Tournament</option>
+              <option value="whackamole">Whack-a-Mole</option>
+            </select>
+            <div id="num-prizes-wrap" class="mt-1">
+              <label for="new-game-prizes">Number of prizes</label>
+              <input type="number" id="new-game-prizes" min="1" max="27" value="5" required>
+            </div>
+            <button type="submit" class="btn-primary">Create Game</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Games</h2>
+          <div id="games-list" class="muted small">Loading&hellip;</div>
+        </div>
+      </div>
+
+      <div id="game-admin-view" class="hidden">
+        <div class="game-head">
+          <div>
+            <h2 id="admin-game-title">Game</h2>
+            <div class="small muted">Game Pin: <code id="admin-game-pin"></code></div>
+          </div>
+          <div class="actions">
+            <a id="tv-link" class="btn btn-small" href="/tv" target="_blank">Open TV</a>
+            <button id="back-to-lobby" class="btn btn-small" type="button">Back to games</button>
+          </div>
+        </div>
+
+        <div class="admin-grid">
+          <div>
+            <div class="card">
+              <h3>Controls</h3>
+              <div id="game-status-badge" class="badge mb-1">&mdash;</div>
+
+              <div id="ctrl-bingo" class="controls hidden">
+                <div class="mt-1"></div>
+                <button id="bingo-start" class="btn-primary btn-block" type="button">Start Game</button>
+                <button id="bingo-draw" class="btn-primary btn-block" type="button">Draw Next Number</button>
+                <button id="bingo-new" class="btn btn-block" type="button">New Game</button>
+                <div class="divider"></div>
+                <label class="small block mb-1">TV font size</label>
+                <input type="range" id="bingo-tv-font" min="64" max="512" step="32" value="256" class="mt-1" style="width:100%;">
+                <div class="divider"></div>
+                <button id="bingo-show-rules" class="btn btn-block" type="button">Show Rules on TV</button>
+                <button id="bingo-hide-rules" class="btn btn-block" type="button">Hide Rules on TV</button>
+                <button id="bingo-show-criteria" class="btn btn-block" type="button">Show Winning Criteria</button>
+                <button id="bingo-hide-criteria" class="btn btn-block" type="button">Hide Winning Criteria</button>
+              </div>
+
+              <div id="ctrl-tictactoe" class="controls hidden">
+                <div class="mt-1"></div>
+                <button id="ttt-start" class="btn-primary btn-block" type="button">Start Tournament</button>
+                <button id="ttt-reset" class="btn btn-block" type="button">Reset Tournament</button>
+              </div>
+
+              <div id="ctrl-whackamole" class="controls hidden">
+                <div class="mt-1"></div>
+                <button id="wam-start" class="btn-primary btn-block" type="button">Start Round</button>
+                <button id="wam-stop" class="btn btn-block" type="button">Stop Round</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Players</h3>
+              <div id="players-list" class="list-plain small muted">No players yet.</div>
+            </div>
+          </div>
+
+          <div>
+            <div id="panel-bingo" class="hidden">
+              <div class="card">
+                <h3>Current Number</h3>
+                <div id="bingo-current" class="current-number">&mdash;</div>
+                <div id="bingo-meta" class="small muted center"></div>
+              </div>
+              <div class="card">
+                <h3>Called Numbers</h3>
+                <div id="bingo-called" class="number-grid"></div>
+              </div>
+              <div class="card">
+                <h3>Winning Criteria</h3>
+                <div id="bingo-criteria" class="small muted">—</div>
+                <div id="blocked-criteria" class="small muted">—</div>
+              </div>
+              <div class="card">
+                <h3>Claims</h3>
+                <div id="claims-list" class="small muted">No claims yet.</div>
+              </div>
+              <div class="card">
+                <h3>Winners</h3>
+                <div id="bingo-winners" class="small muted">No winners yet.</div>
+              </div>
+            </div>
+
+            <div id="panel-tictactoe" class="card hidden">
+              <h3>Bracket</h3>
+              <div id="tictactoe-bracket" class="small muted">Tournament not started.</div>
+            </div>
+
+            <div id="panel-whackamole" class="card hidden">
+              <h3>Scores</h3>
+              <div id="whackamole-scores" class="small muted">No scores yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+/home/hydrogen/.local/bin/bingo
+/home/hydrogen/.local/share/applications/bingo.desktop
+/home/hydrogen/.local/share/icons/hicolor/scalable/apps/bingo.svg
+/home/hydrogen/.local/share/licenses/bingo/LICENSE

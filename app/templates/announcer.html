@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width-width, initial-scale=1">
+  <title>Bingo Announcer — Game Host</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="announcer-wrap">
+    <div class="announcer-header">
+      <h2>Bingo Announcer</h2>
+      <span id="announcer-pin" class="small muted"></span>
+    </div>
+
+    <div class="announcer-numbers">
+      <div class="number-block">
+        <div class="label">Current</div>
+        <div id="announcer-current" class="number-value">—</div>
+      </div>
+      <div class="number-block">
+        <div class="label">Last</div>
+        <div id="announcer-last" class="number-value">—</div>
+      </div>
+      <div class="number-block">
+        <div class="label">Next</div>
+        <div id="announcer-next" class="number-value">—</div>
+      </div>
+    </div>
+
+    <div class="announcer-controls">
+      <button id="announcer-forward" class="btn-primary btn-block">Forward (Draw Next)</button>
+    </div>
+
+    <div class="announcer-messages">
+      <h3>Messages</h3>
+      <div id="announcer-message-container" class="message-container"></div>
+    </div>
+  </div>
+
+  <script>
+    // Announcer SSE connection
+    let sse = null;
+    let gamePin = null;
+    let reconnectTimer = null;
+
+    function connectAnnouncer(pin) {
+      // Close existing connection
+      if (sse) sse.close();
+
+      sse = new EventSource(`/api/stream/${pin}`);
+      gamePin = pin;
+      document.getElementById("announcer-pin").textContent = `Pin: ${pin}`;
+
+      sse.addEventListener("state", (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          updateNumbers(data);
+          updateMessages(data);
+          updateWinner(data);
+        } catch (err) {
+          console.error("Error parsing state:", err);
+        }
+      });
+
+      sse.addEventListener("claim_rejected", (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          showMessage(`Claim rejected: ${data.message || "Invalid pattern"}`, "error");
+        } catch (err) {
+          console.error("Error parsing claim_rejected:", err);
+        }
+      });
+
+      sse.addEventListener("error", (e) => {
+        console.error("SSE error:", e);
+        reconnect();
+      });
+    }
+
+    function updateNumbers(state) {
+      const current = state.current || "—";
+      const last = state.previous || "—";
+      const next = state.next || "—";
+
+      document.getElementById("announcer-current").textContent = current;
+      document.getElementById("announcer-last").textContent = last;
+      document.getElementById("announcer-next").textContent = next;
+    }
+
+    function showMessage(text, type = "info") {
+      const container = document.getElementById("announcer-message-container");
+      const msg = document.createElement("div");
+      msg.className = `message ${type}`;
+      msg.textContent = text;
+      container.insertBefore(msg, container.firstChild);
+
+      // Auto-remove after 5 seconds
+      setTimeout(() => {
+        if (msg.parentNode) msg.parentNode.removeChild(msg);
+      }, 5000);
+    }
+
+    function updateMessages(state) {
+      // Messages are handled via claim_rejected events separately
+      // This can show additional state-based messages
+      if (state.winner_announcement) {
+        showMessage(`Bingo! ${state.winner_announcement.nickname} won!`, "winner");
+      }
+    }
+
+    function updateWinner(state) {
+      if (state.winner_announcement) {
+        const el = document.getElementById("announcer-current");
+        showMessage(`BINGO! ${state.winner_announcement.nickname} has Bingo on ${state.winner_announcement.pattern_name}`, "winner");
+        // Reset after showing
+        setTimeout(() => {
+          //winner annoucement auto-clears from game state
+        }, 3000);
+      }
+    }
+
+    function reconnect() {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        connectAnnouncer(gamePin);
+      }, 3000);
+    }
+
+    // Forward button
+    document.getElementById("announcer-forward").addEventListener("click", () => {
+      if (!gamePin) return;
+      fetch(`/api/bingo/${gamePin}/draw`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: 1 })
+      }).then(() => {}).catch(err => console.error("Draw error:", err));
+    });
+
+    // Initialize from URL pin if present
+    const urlPin = new URLSearchParams(window.location.search).get("pin");
+    if (urlPin) {
+      connectAnnouncer(urlPin);
+    }
+  </script>
+</body>
+</html>

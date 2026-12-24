@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Bingo Player</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #171717; background: #fff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    main { width: min(760px, 100%); margin: 0 auto; padding: 1.25rem; }
+    h1 { margin: 0 0 .4rem; font-size: clamp(1.7rem, 5vw, 2.6rem); }
+    p { color: #555; }
+    form { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; }
+    label { display: grid; flex: 1; min-width: 12rem; gap: .35rem; font-weight: 650; }
+    input, button { min-height: 46px; padding: .65rem .85rem; border: 1px solid #999; border-radius: 7px; font: inherit; }
+    button { border-color: #111; background: #111; color: #fff; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    :focus-visible { outline: 3px solid #2862d8; outline-offset: 2px; }
+    #game[hidden], #join[hidden] { display: none; }
+    #leftSession[hidden] { display: none; }
+    #card { width: min(100%, 560px); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; margin: 1.1rem auto; }
+    .column, .cell { min-width: 0; aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; }
+    .column { aspect-ratio: auto; padding: .35rem; font-size: clamp(1.1rem, 5vw, 2rem); font-weight: 800; }
+    .cell { border: 1px solid #ccc; background: #f7f7f7; color: #111; font-size: clamp(1rem, 4.2vw, 2rem); font-weight: 750; cursor: pointer; }
+    .cell.marked { border-color: #16803c; background: #d7f4df; text-decoration: line-through; }
+    .cell.free { border-color: #bbb; background: #eee; cursor: default; font-size: clamp(.8rem, 3vw, 1.2rem); }
+    .cell.unclickable { cursor: default; }
+    #claim { width: 100%; min-height: 54px; font-size: 1.1rem; }
+    #message { min-height: 1.5rem; font-weight: 650; }
+    #message.error { color: #a22; }
+    #claimNotice { margin: .55rem 0; color: #555; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Bingo</h1>
+    <p>Your card does not show the current call. Mark your numbers and ask the caller to verify your win.</p>
+    <form id="join" hidden>
+      <label for="nickname">Nickname
+        <input id="nickname" maxlength="40" autocomplete="nickname" required>
+      </label>
+      <button type="submit">Get my card</button>
+    </form>
+    <section id="leftSession" hidden>
+      <h2 id="leftPlayerName"></h2>
+      <p>Your card and marks are saved. You can resume this game on this device until it ends.</p>
+      <button id="resume" type="button">Resume game</button>
+    </section>
+    <section id="game" hidden aria-label="Your bingo card">
+      <h2 id="playerName"></h2>
+      <div id="card"></div>
+      <p id="claimNotice">Bingo claims are visible to the admin for verification.</p>
+      <button id="claim" type="button">I think I won</button>
+      <button id="leave" type="button">Leave game</button>
+    </section>
+    <p id="message" role="status" aria-live="polite">Loading player card…</p>
+  </main>
+  <script>
+    const joinForm = document.querySelector("#join");
+    const game = document.querySelector("#game");
+    const cardElement = document.querySelector("#card");
+    const playerName = document.querySelector("#playerName");
+    const leftSession = document.querySelector("#leftSession");
+    const leftPlayerName = document.querySelector("#leftPlayerName");
+    const resumeButton = document.querySelector("#resume");
+    const leaveButton = document.querySelector("#leave");
+    const message = document.querySelector("#message");
+    const claimButton = document.querySelector("#claim");
+    let player;
+    let marks = new Set();
+    let saveQueue = Promise.resolve();
+    let saveError = "";
+
+    function showError(text) {
+      message.textContent = text;
+      message.classList.add("error");
+    }
+
+    function showPlayer(saved) {
+      player = saved;
+      marks = new Set(saved.marks || []);
+      if (saved.active === false) {
+        joinForm.hidden = true;
+        game.hidden = true;
+        leftSession.hidden = false;
+        leftPlayerName.textContent = saved.nickname;
+        message.textContent = "You left this game. Your saved card is waiting.";
+        message.classList.remove("error");
+        return;
+      }
+      leftSession.hidden = true;
+      playerName.textContent = saved.nickname;
+      joinForm.hidden = true;
+      game.hidden = false;
+      message.textContent = "Mark numbers on your card as they are called.";
+      message.classList.remove("error");
+      renderCard();
+    }
+
+    function renderCard() {
+      cardElement.replaceChildren();
+      for (const letter of ["B", "I", "N", "G", "O"]) {
+        const heading = document.createElement("div");
+        heading.className = "column";
+        heading.textContent = letter;
+        cardElement.append(heading);
+      }
+      player.card.forEach((number, index) => {
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "cell";
+        cell.dataset.index = String(index);
+        if (number === 0) {
+          cell.classList.add("free", "marked", "unclickable");
+          cell.textContent = "FREE";
+          cell.disabled = true;
+        } else {
+          cell.textContent = String(number);
+          if (marks.has(number)) cell.classList.add("marked");
+          cell.setAttribute("aria-pressed", marks.has(number) ? "true" : "false");
+          cell.addEventListener("click", () => toggleMark(number, cell));
+        }
+        cardElement.append(cell);
+      });
+    }
+
+    function toggleMark(number, cell) {
+      if (marks.has(number)) marks.delete(number);
+      else marks.add(number);
+      const selected = marks.has(number);
+      cell.classList.toggle("marked", selected);
+      cell.setAttribute("aria-pressed", selected ? "true" : "false");
+      message.textContent = "Saving your card…";
+      const snapshot = [...marks].sort((a, b) => a - b);
+      saveError = "";
+      saveQueue = saveQueue.then(async () => {
+        const response = await fetch("/marks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ marks: snapshot })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not save your card.");
+        saveError = "";
+        message.textContent = "Card saved.";
+        message.classList.remove("error");
+      }).catch(failure => {
+        saveError = failure.message || "Could not save your card.";
+        showError(saveError);
+      });
+    }
+
+    joinForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = joinForm.querySelector("button");
+      button.disabled = true;
+      try {
+        const response = await fetch("/join", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nickname: document.querySelector("#nickname").value })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not join this game.");
+        showPlayer(result);
+      } catch (failure) {
+        showError(failure.message || "Could not join this game.");
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    resumeButton.addEventListener("click", async () => {
+      resumeButton.disabled = true;
+      try {
+        const response = await fetch("/resume", { method: "POST" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not resume this game.");
+        showPlayer(result);
+      } catch (failure) {
+        showError(failure.message || "Could not resume this game.");
+      } finally {
+        resumeButton.disabled = false;
+      }
+    });
+
+    leaveButton.addEventListener("click", async () => {
+      if (!window.confirm("Leave this game? Your card and marks will be saved, and you can resume on this device until the game ends."))
+        return;
+      leaveButton.disabled = true;
+      try {
+        await saveQueue;
+        if (saveError) throw new Error(saveError);
+        const response = await fetch("/leave", { method: "POST" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not leave this game.");
+        showPlayer(result);
+      } catch (failure) {
+        showError(failure.message || "Could not leave this game.");
+      } finally {
+        leaveButton.disabled = false;
+      }
+    });
+
+    claimButton.addEventListener("click", async () => {
+      claimButton.disabled = true;
+      try {
+        await saveQueue;
+        if (saveError) throw new Error(saveError);
+        const response = await fetch("/claim", { method: "POST" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not send your claim.");
+        message.textContent = result.message;
+        message.classList.remove("error");
+      } catch (failure) {
+        showError(failure.message || "Could not send your claim.");
+      } finally {
+        claimButton.disabled = false;
+      }
+    });
+
+    fetch("/player-state").then(async response => {
+      const result = await response.json();
+      if (response.ok) showPlayer(result);
+      else if (response.status === 401) {
+        joinForm.hidden = false;
+        message.textContent = "Enter a nickname to get a private card.";
+      } else showError(result.error || "No player game is available.");
+    }).catch(() => showError("Could not connect to the Bingo Caller."));
+
+    async function updatePresence() {
+      if (!player || player.active === false || document.hidden) return;
+      try {
+        const response = await fetch("/presence", { method: "POST" });
+        if (!response.ok) throw new Error("Could not refresh the game session.");
+      } catch {
+        message.textContent = "Connection interrupted. Your saved card will be available when you reconnect.";
+        message.classList.add("error");
+      }
+    }
+
+    setInterval(updatePresence, 45000);
+    document.addEventListener("visibilitychange", updatePresence);
+  </script>
+</body>
+</html>

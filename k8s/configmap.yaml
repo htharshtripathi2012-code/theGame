@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gamehost-config
+  namespace: gamehost
+  labels:
+    app: gamehost
+data:
+  # --- Server ---
+  HOST: "0.0.0.0"
+  PORT: "33169"
+  DEBUG: "false"
+  LOG_LEVEL: "INFO"
+
+  # --- Security ---
+  ALGORITHM: "HS256"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "10080"
+
+  # --- CORS ---
+  CORS_ORIGINS: "*"
+
+  # --- Rate limiting ---
+  RATE_LIMIT_ENABLED: "true"
+  RATE_LIMIT_LOGIN: "10/minute"
+  RATE_LIMIT_API: "100/minute"
+
+  # --- Game defaults ---
+  BINGO_WINNER_LIMIT: "5"
+  WHACKAMOLE_ROUND_MINUTES: "60"
+  TICTACTOE_WINS_NEEDED: "3"
+  TICTACTOE_MOVE_TIMEOUT_SECONDS: "60"
+
+  # --- TV font scaling ---
+  TV_FONT_MIN: "64"
+  TV_FONT_MAX: "512"
+  TV_FONT_DEFAULT: "256"
+  TV_FONT_STEP: "32"

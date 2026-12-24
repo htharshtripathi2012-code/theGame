@@ -1,0 +1,43 @@
+Start testing: Dec 13 18:37 EST
+----------------------------------------------------------
+1/1 Testing: bingo_tests
+1/1 Test: bingo_tests
+Command: "/home/hydrogen/Work/bingo/build/bingo_tests"
+Directory: /home/hydrogen/Work/bingo/build
+"bingo_tests" start time: Dec 13 18:37 EST
+Output:
+----------------------------------------------------------
+********* Start testing of BingoCallerTests *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), omarchy 4.6.1
+PASS   : BingoCallerTests::initTestCase()
+PASS   : BingoCallerTests::portConfigurationRejectsEphemeralPort()
+PASS   : BingoCallerTests::pinAcceptsOneCharacterAndEnforcesBounds()
+PASS   : BingoCallerTests::sessionValidatesRangeAndDrawsWithoutRepeats()
+PASS   : BingoCallerTests::formatUsesStandardBingoColumns()
+PASS   : BingoCallerTests::hostServesPageAndLiveEvents()
+PASS   : BingoCallerTests::playerClaimsAreCheckedAndVisibleToAuthenticatedAdmin()
+PASS   : BingoCallerTests::upgradesExistingPlayerAndClaimTables()
+PASS   : BingoCallerTests::activeGameAndDrawHistoryResumeFromDatabase()
+PASS   : BingoCallerTests::themeFallsBack()
+PASS   : BingoCallerTests::themeReadsThePalette()
+PASS   : BingoCallerTests::themeAsksHyprlandAgainOnlyWhenItReloads()
+PASS   : BingoCallerTests::themeReachesHyprlandOnceItListens()
+PASS   : BingoCallerTests::translatorFallsBackToEnglish()
+PASS   : BingoCallerTests::translatorFollowsTheLanguageFile()
+PASS   : BingoCallerTests::translatorSeesAFirstPick()
+PASS   : BingoCallerTests::translatorPicksPluralForms()
+PASS   : BingoCallerTests::englishCatalogListsEveryString()
+PASS   : BingoCallerTests::catalogsMatchTheEnglishOne()
+PASS   : BingoCallerTests::windowLoadsAndAnswersTheKeyboard()
+PASS   : BingoCallerTests::cleanupTestCase()
+Totals: 21 passed, 0 failed, 0 skipped, 0 blacklisted, 3101ms
+********* Finished testing of BingoCallerTests *********
+<end of output>
+Test time =   3.15 sec
+----------------------------------------------------------
+Test Passed.
+"bingo_tests" end time: Dec 13 18:37 EST
+"bingo_tests" time elapsed: 00:00:03
+----------------------------------------------------------
+
+End testing: Dec 13 18:37 EST

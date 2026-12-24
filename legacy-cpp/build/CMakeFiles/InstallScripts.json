@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/hydrogen/Work/bingo/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

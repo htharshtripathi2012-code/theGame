@@ -1,0 +1,16 @@
+/home/hydrogen/Work/bingo/build/CMakeFiles/bingo_core.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/bingo.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/bingo_tests.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/test.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/edit_cache.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/rebuild_cache.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/list_install_components.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/install.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/install/local.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/install/strip.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/bingo_core_autogen_timestamp_deps.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/bingo_core_autogen.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/bingo_autogen_timestamp_deps.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/bingo_autogen.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/bingo_tests_autogen_timestamp_deps.dir
+/home/hydrogen/Work/bingo/build/CMakeFiles/bingo_tests_autogen.dir

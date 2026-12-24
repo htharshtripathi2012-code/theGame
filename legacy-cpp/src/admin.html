@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Bingo Caller Admin</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; background: #fff; color: #171717; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #fff; }
+    header { padding: 1.5rem clamp(1rem, 4vw, 3rem); border-bottom: 1px solid #ddd; }
+    h1, h2, p { margin-top: 0; }
+    h1 { margin-bottom: .35rem; font-size: clamp(1.6rem, 3vw, 2.5rem); }
+    header p { margin-bottom: 0; color: #555; font-weight: 600; }
+    main { width: min(1100px, 100%); margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem; }
+    section { margin-bottom: 1.4rem; padding: 1.25rem; border: 1px solid #ddd; border-radius: 12px; background: #fff; }
+    h2 { margin-bottom: 1rem; font-size: 1.1rem; }
+    .calls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .call { min-height: 150px; display: grid; align-content: center; justify-items: center; border-radius: 10px; background: #f5f5f5; }
+    .call h2 { margin-bottom: .5rem; color: #555; }
+    .number { font-size: clamp(3rem, 12vw, 8rem); line-height: 1; font-weight: 800; color: #111; }
+    form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+    label { display: grid; gap: .35rem; font-weight: 600; }
+    input, button { min-height: 44px; padding: .6rem .8rem; border: 1px solid #aaa; border-radius: 7px; font: inherit; }
+    input { width: 12rem; }
+    button { border-color: #111; background: #111; color: #fff; font-weight: 650; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #2862d8; outline-offset: 2px; }
+    .draw-action { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+    .draw-action p { margin: 0; color: #a22; }
+    #queryResult { min-height: 1.5em; margin: .9rem 0 0; font-weight: 600; }
+    .sequence { max-height: 55vh; overflow: auto; }
+    .called-sequence { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .called-sequence span { padding: .35rem .55rem; border-radius: 5px; background: #f0f0f0; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .55rem .7rem; border-bottom: 1px solid #e5e5e5; }
+    th { position: sticky; top: 0; background: #f5f5f5; }
+    td:first-child { width: 10rem; color: #555; font-variant-numeric: tabular-nums; }
+    .claim { margin-top: 1rem; padding: 1rem; border: 1px solid #ddd; border-radius: 9px; }
+    .claim:first-of-type { margin-top: 0; }
+    .claim-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+    .claim-header h3 { margin: 0; }
+    .claim-board { display: grid; grid-template-columns: repeat(5, minmax(2.5rem, 4rem)); gap: .3rem; margin: .8rem 0; }
+    .claim-cell { aspect-ratio: 1; display: grid; place-items: center; border: 1px solid #ccc; border-radius: 5px; background: #f5f5f5; font-weight: 700; }
+    .claim-cell.marked { border-color: #16803c; background: #d7f4df; }
+    .claim-cell.uncalled { border-color: #a22; background: #ffe2df; color: #721; }
+    .claim-cell.free { background: #e8e8e8; font-size: .75rem; }
+    .claim-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+    .claim-actions .decline { border-color: #777; background: #fff; color: #222; }
+    .claim-actions .announce { border-color: #176b34; background: #176b34; }
+    .claim-actions .hide-announcement { border-color: #777; background: #fff; color: #222; }
+    .verdict { font-weight: 800; }
+    .valid { color: #176b34; }
+    .invalid { color: #a22; }
+    .players-list { display: grid; gap: .7rem; }
+    .player-entry { padding: .8rem; border: 1px solid #ddd; border-radius: 8px; }
+    .player-entry summary { cursor: pointer; font-weight: 700; }
+    .player-meta { display: grid; gap: .3rem; margin: .7rem 0; color: #555; font-size: .9rem; }
+    .player-card { width: min(100%, 22rem); display: grid; grid-template-columns: repeat(5, 1fr); gap: .2rem; }
+    .player-card-cell { aspect-ratio: 1; display: grid; place-items: center; border: 1px solid #ccc; border-radius: 4px; background: #f5f5f5; font-size: .8rem; font-weight: 700; }
+    .player-card-cell.marked { border-color: #16803c; background: #d7f4df; }
+    .player-card-cell.free { background: #e8e8e8; font-size: .65rem; }
+    .player-status { display: inline-block; margin-left: .5rem; padding: .1rem .45rem; border-radius: 20px; background: #eee; font-size: .8rem; font-weight: 600; }
+    .player-status.playing { background: #d7f4df; color: #176b34; }
+    .player-status.away { background: #fff2cc; color: #775500; }
+    #playersError { color: #a22; }
+    @media (max-width: 560px) {
+      .calls { grid-template-columns: 1fr; }
+      .call { min-height: 120px; }
+      input { flex: 1; width: auto; }
+      td:first-child { width: 7rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bingo Caller Admin</h1>
+    <p>Claims are checked against the saved draw history. Confirming a claim locks its winning pattern for this game; showing it on the TV is a separate choice.</p>
+  </header>
+  <main>
+    <section class="calls" aria-label="Recent and upcoming calls">
+      <div class="call">
+        <h2>Previous number</h2>
+        <div class="number" id="previous" aria-live="polite">—</div>
+      </div>
+      <div class="call">
+        <h2>Coming next</h2>
+        <div class="number" id="next" aria-live="polite">—</div>
+      </div>
+      <div class="draw-action">
+        <button id="drawNext" type="button" disabled>Call next number</button>
+        <p id="drawStatus" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <section>
+      <h2>Find a number</h2>
+      <form id="queryForm">
+        <label for="query">Number to look up</label>
+        <input id="query" type="number" step="1" required>
+        <button type="submit">Search</button>
+      </form>
+      <p id="queryResult" aria-live="polite">Enter a number to check the remaining sequence.</p>
+    </section>
+    <section>
+      <h2>Players <span id="playerCount">0</span></h2>
+      <p>Player details show nicknames, card/session state, and activity times. Submitted claims are reviewed below; unreported wins are not inferred. IP addresses and device fingerprints are not added to player records.</p>
+      <p id="playersError" role="status" aria-live="polite"></p>
+      <div id="players" class="players-list"><p>No players have joined yet.</p></div>
+    </section>
+    <section>
+      <h2>Player win claims</h2>
+      <p id="claimsError" role="status" aria-live="polite"></p>
+      <div id="claims"><p>No claims yet.</p></div>
+    </section>
+    <section>
+      <h2>Numbers already called</h2>
+      <div id="calledSequence" class="called-sequence"></div>
+      <p id="emptyCalled">No numbers have been called yet.</p>
+    </section>
+    <section>
+      <h2>Full remaining draw sequence</h2>
+      <div class="sequence">
+        <table>
+          <thead><tr><th>Draw position</th><th>Call</th></tr></thead>
+          <tbody id="sequence"></tbody>
+        </table>
+        <p id="emptySequence" hidden>No numbers remain.</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const previous = document.querySelector("#previous");
+    const next = document.querySelector("#next");
+    const drawNext = document.querySelector("#drawNext");
+    const drawStatus = document.querySelector("#drawStatus");
+    const form = document.querySelector("#queryForm");
+    const input = document.querySelector("#query");
+    const result = document.querySelector("#queryResult");
+    const sequence = document.querySelector("#sequence");
+    const calledSequence = document.querySelector("#calledSequence");
+    const emptyCalled = document.querySelector("#emptyCalled");
+    const emptySequence = document.querySelector("#emptySequence");
+    const claims = document.querySelector("#claims");
+    const claimsError = document.querySelector("#claimsError");
+    const playersElement = document.querySelector("#players");
+    const playerCount = document.querySelector("#playerCount");
+    const playersError = document.querySelector("#playersError");
+    let state;
+    let drawInProgress = false;
+
+    function renderClaims() {
+      claims.replaceChildren();
+      const entries = state.claims || [];
+      if (!entries.length) {
+        claims.textContent = "No claims yet.";
+        return;
+      }
+      entries.forEach(claim => {
+        const panel = document.createElement("article");
+        panel.className = "claim";
+        const top = document.createElement("div");
+        top.className = "claim-header";
+        const title = document.createElement("h3");
+        title.textContent = `${claim.nickname} — claim #${claim.id}`;
+        const verdict = document.createElement("span");
+        verdict.className = `verdict ${claim.valid ? "valid" : "invalid"}`;
+        verdict.textContent = claim.valid ? "Automatic check: valid" : "Automatic check: invalid";
+        top.append(title, verdict);
+        panel.append(top);
+
+        const decision = document.createElement("p");
+        decision.textContent = `Admin review: ${claim.decision}`;
+        panel.append(decision);
+        const timestamp = document.createElement("p");
+        timestamp.textContent = `Submitted ${new Date(claim.createdAt).toLocaleString()}`;
+        panel.append(timestamp);
+        const explanation = document.createElement("p");
+        explanation.textContent = claim.reason;
+        panel.append(explanation);
+
+        const marked = new Set(claim.marks);
+        const uncalled = new Set(claim.uncalledMarks);
+        const board = document.createElement("div");
+        board.className = "claim-board";
+        claim.card.forEach(number => {
+          const cell = document.createElement("div");
+          cell.className = "claim-cell";
+          if (number === 0) {
+            cell.classList.add("free");
+            cell.textContent = "FREE";
+          } else {
+            cell.textContent = String(number);
+            if (marked.has(number)) cell.classList.add("marked");
+            if (uncalled.has(number)) cell.classList.add("uncalled");
+          }
+          board.append(cell);
+        });
+        panel.append(board);
+
+        const markedLines = document.createElement("p");
+        markedLines.textContent = claim.markedLines.length
+          ? `Complete lines the player marked: ${claim.markedLines.map(line => line.join(", ")).join(" | ")}`
+          : "The player did not mark a complete line.";
+        panel.append(markedLines);
+        const winningLines = document.createElement("p");
+        winningLines.textContent = claim.winningLines.length
+          ? `Lines verified against draw history: ${claim.winningLines.map(line => line.join(", ")).join(" | ")}`
+          : "No marked line is fully present in the draw history.";
+        panel.append(winningLines);
+        const history = document.createElement("details");
+        const historySummary = document.createElement("summary");
+        historySummary.textContent = "Draw history at submission";
+        const historyNumbers = document.createElement("p");
+        historyNumbers.textContent = claim.calledNumbers.join(", ") || "No numbers had been called.";
+        history.append(historySummary, historyNumbers);
+        panel.append(history);
+        if (uncalled.size) {
+          const uncalledList = document.createElement("p");
+          uncalledList.className = "invalid";
+          uncalledList.textContent = `Marked but not called: ${[...uncalled].join(", ")}`;
+          panel.append(uncalledList);
+        }
+
+        if (claim.decision === "pending") {
+          const actions = document.createElement("div");
+          actions.className = "claim-actions";
+          for (const [decisionValue, label, style] of [
+            ["confirmed", "Confirm claim", ""],
+            ["declined", "Decline claim", "decline"]
+          ]) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = label;
+            button.className = style;
+            button.addEventListener("click", () => decideClaim(claim.id, decisionValue));
+            actions.append(button);
+          }
+          panel.append(actions);
+        } else if (claim.decision === "confirmed") {
+          const actions = document.createElement("div");
+          actions.className = "claim-actions";
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = claim.announced ? "hide-announcement" : "announce";
+          button.textContent = claim.announced ? "Hide from TV" : "Announce on TV";
+          button.addEventListener("click", () => announceClaim(claim.id, !claim.announced));
+          actions.append(button);
+          panel.append(actions);
+        }
+        claims.append(panel);
+      });
+    }
+
+    function renderPlayers() {
+      const entries = state.players || [];
+      playerCount.textContent = String(entries.length);
+      playersElement.replaceChildren();
+      if (!entries.length) {
+        playersElement.textContent = "No players have joined yet.";
+        return;
+      }
+      for (const player of entries) {
+        const lastActive = new Date(player.lastActiveAt);
+        const recentlyActive = Number.isFinite(lastActive.getTime())
+          && Date.now() - lastActive.getTime() < 90000;
+        const status = !player.active ? "Left game" : recentlyActive ? "Playing now" : "Away";
+        const article = document.createElement("details");
+        article.className = "player-entry";
+        const summary = document.createElement("summary");
+        summary.textContent = `${player.nickname} — ${status}`;
+        const statusBadge = document.createElement("span");
+        statusBadge.className = `player-status ${!player.active ? "" : recentlyActive ? "playing" : "away"}`;
+        statusBadge.textContent = status;
+        summary.append(statusBadge);
+        article.append(summary);
+
+        const meta = document.createElement("div");
+        meta.className = "player-meta";
+        const fields = [
+          ["Player session", String(player.id)],
+          ["Joined", new Date(player.createdAt).toLocaleString()],
+          ["Last active", new Date(player.lastActiveAt).toLocaleString()]
+        ];
+        for (const [label, value] of fields) {
+          const line = document.createElement("div");
+          line.textContent = `${label}: ${value}`;
+          meta.append(line);
+        }
+        article.append(meta);
+
+        const board = document.createElement("div");
+        board.className = "player-card";
+        const marked = new Set(player.marks || []);
+        for (const number of player.card || []) {
+          const cell = document.createElement("div");
+          cell.className = "player-card-cell";
+          if (number === 0) {
+            cell.classList.add("free");
+            cell.textContent = "FREE";
+          } else {
+            cell.textContent = String(number);
+            if (marked.has(number)) cell.classList.add("marked");
+          }
+          board.append(cell);
+        }
+        article.append(board);
+        playersElement.append(article);
+      }
+    }
+
+    async function decideClaim(id, decision) {
+      claimsError.textContent = "";
+      try {
+        const response = await fetch("/claim-decision", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, decision })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not save the decision.");
+      } catch (failure) {
+        claimsError.textContent = failure.message || "Could not save the decision.";
+      }
+    }
+
+    async function announceClaim(id, show) {
+      claimsError.textContent = "";
+      try {
+        const response = await fetch("/claim-announce", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, show })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not update the TV announcement.");
+      } catch (failure) {
+        claimsError.textContent = failure.message || "Could not update the TV announcement.";
+      }
+    }
+
+    async function callNextNumber() {
+      if (!state || !state.remaining.length || drawInProgress) return;
+      drawInProgress = true;
+      drawNext.disabled = true;
+      drawStatus.textContent = "";
+      try {
+        const response = await fetch("/draw", { method: "POST" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not call the next number.");
+      } catch (failure) {
+        drawStatus.textContent = failure.message || "Could not call the next number.";
+      } finally {
+        drawInProgress = false;
+        drawNext.disabled = !state || !state.remaining.length;
+      }
+    }
+
+    drawNext.addEventListener("click", callNextNumber);
+
+    function queryNumber() {
+      const number = Number(input.value);
+      if (!input.value || !Number.isInteger(number)) {
+        result.textContent = "Enter a whole number.";
+        return;
+      }
+      if (number < state.minimum || number > state.maximum) {
+        result.textContent = `Number ${number} is outside this game's range.`;
+        return;
+      }
+      const position = state.remaining.indexOf(number);
+      if (position === -1) {
+        result.textContent = `Number ${number} has already been called.`;
+        return;
+      }
+      result.textContent = `Number ${number} remains at draw position ${position + 1} (${state.remainingLabels[position]}).`;
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (state) queryNumber();
+    });
+
+    const events = new EventSource("/admin-events");
+    events.addEventListener("state", event => {
+      state = JSON.parse(event.data);
+      claimsError.textContent = state.claimsError || "";
+      playersError.textContent = state.playersError || "";
+      previous.textContent = state.previous || "—";
+      next.textContent = state.next || "—";
+      drawNext.disabled = drawInProgress || !state.remaining.length;
+      sequence.replaceChildren();
+      calledSequence.replaceChildren();
+      state.calledLabels.forEach(label => {
+        const call = document.createElement("span");
+        call.textContent = label;
+        calledSequence.append(call);
+      });
+      emptyCalled.hidden = state.called.length > 0;
+      state.remainingLabels.forEach((label, index) => {
+        const row = document.createElement("tr");
+        const positionCell = document.createElement("td");
+        const callCell = document.createElement("td");
+        positionCell.textContent = String(index + 1);
+        callCell.textContent = label;
+        row.append(positionCell, callCell);
+        sequence.append(row);
+      });
+      emptySequence.hidden = state.remaining.length > 0;
+      renderClaims();
+      renderPlayers();
+      if (input.value) queryNumber();
+    });
+  </script>
+</body>
+</html>

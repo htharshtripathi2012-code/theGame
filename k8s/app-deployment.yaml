@@ -1,0 +1,165 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gamehost
+  namespace: gamehost
+  labels:
+    app: gamehost
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: gamehost
+  template:
+    metadata:
+      labels:
+        app: gamehost
+    spec:
+      containers:
+        - name: gamehost
+          image: ghcr.io/htharshtripathi2012-code/bingo-gamehost:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 33169
+              name: http
+          env:
+            - name: HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: HOST
+            - name: PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: PORT
+            - name: DEBUG
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: DEBUG
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: LOG_LEVEL
+            - name: ADMIN_PIN
+              valueFrom:
+                secretKeyRef:
+                  name: gamehost-secrets
+                  key: ADMIN_PIN
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gamehost-secrets
+                  key: SECRET_KEY
+            - name: ALGORITHM
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: ALGORITHM
+            - name: ACCESS_TOKEN_EXPIRE_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: ACCESS_TOKEN_EXPIRE_MINUTES
+            - name: CORS_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: CORS_ORIGINS
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: gamehost-secrets
+                  key: DATABASE_URL
+            - name: RATE_LIMIT_ENABLED
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: RATE_LIMIT_ENABLED
+            - name: RATE_LIMIT_LOGIN
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: RATE_LIMIT_LOGIN
+            - name: RATE_LIMIT_API
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: RATE_LIMIT_API
+            - name: BINGO_WINNER_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: BINGO_WINNER_LIMIT
+            - name: WHACKAMOLE_ROUND_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: WHACKAMOLE_ROUND_MINUTES
+            - name: TICTACTOE_WINS_NEEDED
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: TICTACTOE_WINS_NEEDED
+            - name: TICTACTOE_MOVE_TIMEOUT_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: TICTACTOE_MOVE_TIMEOUT_SECONDS
+            - name: TV_FONT_MIN
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: TV_FONT_MIN
+            - name: TV_FONT_MAX
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: TV_FONT_MAX
+            - name: TV_FONT_DEFAULT
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: TV_FONT_DEFAULT
+            - name: TV_FONT_STEP
+              valueFrom:
+                configMapKeyRef:
+                  name: gamehost-config
+                  key: TV_FONT_STEP
+          volumeMounts:
+            - name: gamehost-data
+              mountPath: /app/data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: 33169
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 33169
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /live
+              port: 33169
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 12
+      volumes:
+        - name: gamehost-data
+          persistentVolumeClaim:
+            claimName: gamehost-data

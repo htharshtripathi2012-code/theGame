@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rules — Game Host</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="header">
+    <div class="header-inner">
+      <a class="brand" href="/">Game Host</a>
+      <nav class="nav">
+        <a href="/">Play</a>
+        <a href="/tv">TV</a>
+        <a href="/rules">Rules</a>
+        <a href="/admin">Admin</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h2>Bingo</h2>
+      <ul class="rules-list">
+        <li>The admin draws numbers one at a time from 1 to 75.</li>
+        <li>Each player gets a random card. The center cell is free.</li>
+        <li>Mark numbers on your card as they are called on the TV.</li>
+        <li>Winning patterns are computed by the admin's <strong>Number of prizes</strong> setting. 1 prize &rarr; Any Line; 2 prizes &rarr; Four Corners + Full House; 3+ prizes &rarr; Four Corners + Full House + additional priority patterns.</li>
+        <li>Available patterns: any row, any column, either diagonal (12 lines total), four corners, X pattern, diamond, inside frame, outside frame, cloverleaf, windmill, pyramid, arrow, kite, clock, letter A, letter B, letter H, and Full House / Coverall (every number marked).</li>
+        <li>The TV and admin panel show the exact active winning patterns for the current game; the admin can show the rules on the TV.</li>
+        <li>Each winning pattern can only be won once per game. Once confirmed, it is blocked for everyone else until the admin starts a New Game (which makes all patterns available again).</li>
+        <li>You may claim once per draw. Invalid claims (no matching winning pattern, or uncalled numbers marked) are rejected with a popup and never appear in the admin panel.</li>
+        <li>You may only mark numbers that have actually been called on the TV.</li>
+        <li>If you already won on a non-Full-House pattern, you can only win again on Full House.</li>
+        <li>Only one player can win Full House per game.</li>
+        <li>The game ends when all prizes are awarded.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Tic-Tac-Toe Tournament</h2>
+      <ul class="rules-list">
+        <li>Players are placed in a single-elimination bracket. Byes are given when needed.</li>
+        <li>Each match is first to 3 wins (best of 5 games).</li>
+        <li>Rounds advance automatically.</li>
+        <li>If a player does not move within 60 seconds, they forfeit the match.</li>
+        <li>The last player remaining is the champion.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Whack-a-Mole</h2>
+      <ul class="rules-list">
+        <li>A 12&times;12 grid of holes appears on your screen.</li>
+        <li>Moles pop up at random. Click them as fast as you can.</li>
+        <li>Each whack is 1 point. The first player to hit a mole gets 3 points.</li>
+        <li>The round lasts 60 minutes.</li>
+        <li>The TV shows the round winner.</li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>

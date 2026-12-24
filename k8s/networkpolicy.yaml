@@ -1,0 +1,59 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gamehost-network-policy
+  namespace: gamehost
+  labels:
+    app: gamehost
+spec:
+  podSelector:
+    matchLabels:
+      app: gamehost
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Allow Traefik ingress controller
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 33169
+    # Allow NodePort access from anywhere (network-wide)
+    - from: []
+      ports:
+        - protocol: TCP
+          port: 33169
+  egress:
+    # Allow DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kube-system: ""
+        - podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Allow PostgreSQL
+    - to:
+        - podSelector:
+            matchLabels:
+              app: gamehost-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    # Allow HTTPS for outbound (if needed)
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 443

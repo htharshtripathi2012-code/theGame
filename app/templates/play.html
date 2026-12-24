@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Play — Game Host</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="header">
+    <div class="header-inner">
+      <a class="brand" href="/">Game Host</a>
+      <nav class="nav">
+        <a href="/">Play</a>
+        <a href="/tv">TV</a>
+        <a href="/rules">Rules</a>
+        <a href="/admin">Admin</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="alert-container"></div>
+
+    <section id="join-view" class="card narrow">
+      <h2>Join a Game</h2>
+      <p class="small muted">Enter the 3-digit Game Pin from the admin and pick a nickname.</p>
+      <form id="join-form">
+        <label for="game-id">Game Pin</label>
+        <input type="text" id="game-id" autocomplete="off" placeholder="000" maxlength="3" required>
+        <label for="nickname">Nickname</label>
+        <input type="text" id="nickname" maxlength="40" value="Player" required>
+        <button type="submit" class="btn-primary btn-block mt-1">Join Game</button>
+      </form>
+    </section>
+
+    <section id="game-view" class="hidden">
+      <div class="game-head">
+        <div>
+          <h2 id="game-title">Game</h2>
+          <div id="player-info" class="small muted"></div>
+        </div>
+        <button id="leave-btn" class="btn-small">Leave</button>
+      </div>
+      <div id="game-content"></div>
+    </section>
+  </div>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/play.js"></script>
+</body>
+</html>

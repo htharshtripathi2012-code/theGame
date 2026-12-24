@@ -1,0 +1,7 @@
+set(__QT_DEPLOY_TARGETS "bingo_core;bingo;bingo_tests")
+set(__QT_DEPLOY_TARGET_bingo_core_FILE "/home/hydrogen/Work/bingo/build/libbingo_core.a")
+set(__QT_DEPLOY_TARGET_bingo_core_TYPE STATIC_LIBRARY)
+set(__QT_DEPLOY_TARGET_bingo_FILE "/home/hydrogen/Work/bingo/build/bingo")
+set(__QT_DEPLOY_TARGET_bingo_TYPE EXECUTABLE)
+set(__QT_DEPLOY_TARGET_bingo_tests_FILE "/home/hydrogen/Work/bingo/build/bingo_tests")
+set(__QT_DEPLOY_TARGET_bingo_tests_TYPE EXECUTABLE)
