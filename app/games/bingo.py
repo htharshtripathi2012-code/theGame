@@ -512,7 +512,6 @@ class BingoGame(BaseGame):
                 eligible_patterns.append(pk)
 
         if not eligible_patterns:
-            self.claimed_players_this_round.add(player_id)
             await self.broadcast("admin-state", await self.get_admin_state())
             await self.broadcast("claim_rejected", {
                 "player_id": player_id,
